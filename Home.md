@@ -68,35 +68,175 @@ CSV to plik tesktowy w którym kolumny rozdzielane są tabulatorami, albo średn
 # Jak przygotować plik JSON
 
 Tutaj może być troszkę więcej roboty, bo skrypty są mało odporne na błędy. Po pierwsze: to musi być poprawny JSON, czyli wszystkie przecinki muszą być tam, gdzie muszą być, wszystkie nawiasy muszą być takie jakie muszą być, itp.
-Zerknij na przykładowe pliki json w katalogu definitions. Budowa pliku jest następująca :
+Zerknij na przykładowe pliki json w katalogu definitions. Każdy json zawiera szerokość karty w pikselach (wysokość jest ustalana automatycznie) oraz definicja osobno dla frontu i tyłu karty:
 
 ```
 {
-	"width": 408, <- szerokość karty
-	"front": { <- to jest definicja frontu karty
-...to opiszę niżej...
+	"width": 408,
+	"front": {
+...tutaj jest sekcja z definicją...
 	},
-	"back": { <- to jest definicja tyłu karty
-...to opiszę niżej...
+	"back": {
+...tutaj jest sekcja z definicją...
 	}
 }
 ```
 
-Alternatywnie można też zrobić tak:
+- width: szerokość karty w pikselach
+- front: definicja frontu karty
+- back: definicja tyłu karty
+
+Alternatywnie można zamiast ```front``` i ```back``` użyć ```multi```, które jest dowolnej długości listą definicji (na wypadek, gdyby front i back to było z jakiegoś powodu za mało)
 
 ```
 {
-	"width": 408, <- szerokość karty
+	"width": 408,
 	"multi": [{
 ...to jest definicja, dajmy na, to frontu karty
 	},{
 ...to jest definicja, dajmy na, to tyłu karty
 	},{
-...a to, czemu nie, innego frontu, bo na przykład chcemy zdefiniować wiele decków w jednym jsonie
+...a to, czemu nie, innego frontu, bo na przykład chcemy rozbić csv na kilka plików
 	},{
-...i tych definicji może tu być dowolnie dużo
+...i tych definicji może tu być dowolnie dużo, a z każdej powstanie osobny atlas
 	}]
 }
 ```
 
-cdn
+Przykładowa definicja frontu karty może wyglądać następująco:
+
+```
+    "front": {
+        "CSV": "attack.front.csv",
+        "template": "templates\\customTemplate.svg",
+        "countColumn": "count",
+        "outputDir": "generated\\attack\\front",
+        "atlasPath": "generated\\attack\\attack.atlas",
+        "replace": [{
+                "search": "#ffeebb",
+                "value": "#c0c0ff"
+            }, {
+                "search": "%type%",
+                "value": "attack"
+            }, {
+                "search": "%name%",
+                "column": "name"
+            }, {
+                "search": "%text%",
+                "column": "text"
+            }
+        ]
+    }
+```
+
+- CSV : ścieżka do pliku z CSV (może być null, co oznacza brak pliku CSV - przydatne np do tyłu karty)
+- template : ścieżka do pliku SVG z szablonem
+- countColumn : nazwa kolumny CSV w której jest zapisana liczba kart (może być null, co oznacza 1 dla każdego wpisu w CSV)
+- outputDir : ścieżka do katalogu wynikowego
+- atlasPath : ścieżka w której zostanie zapisany atlas, czyli plik png ze wszystkimi kartami (może być null, wtedy atlas nie powstanie)
+- replace : lista zmian, które zostaną przeprowadzone na szablonie dla każdego wpisu w CSV
+
+lista elementów replace daje różne możliwości:
+- search: to, czego szukamy w pliku svg
+- column: kolumna w CSV
+- value: stała wartość - niektóre rzeczy są wspólne dla całej definicji i zamiast robić kolumnę w CSV, która będzie miała zawsze taką samą wartość, lepiej użyć value
+- dictionary: słownik, który zostanie użyty (możliwość użycia słownika opisze poniżej)
+
+Tutaj warto dodać, że ```search``` może być tablicą, jeżeli chcemy zmienić wiele wartości w pliku svg na raz na podstawie jednej wartości w CSV (wtedy dictionary także powinien być tablicą), ale do tego także wrócimy.
+
+Wróćmy do naszego przykładu. W pliku CSV znajdują się 3 kolumny: count, name i text. A w pliku SVG znajduje się tekst %name% i %text%. W definicji mamy więc takie dwa elementy replace:
+```{
+  "search": "%name%",
+  "column": "name"
+}, {
+  "search": "%text%",
+  "column": "text"
+}```
+Oznacza to: zamień w SVG wszystkie wystąpienia %name% na zawartość kolumny _name_ w CSV, oraz wszystkie wystąpienia %text% na zawartość kolumny _text_ w nazwie.
+W SVG mamy także tekst %type%, który chcemy zawsze zamienić na _attack_. Ponieważ wartość zawsze taka sama, nie potrzebujemy kolumny w CSV. Zamiast ```column``` użyjemy zatem ```value```:
+
+```
+{
+  "search": "%type%",
+  "value": "attack"
+}
+```
+
+Nie jesteśmy ograniczeni do zmiany tekstu w pliku SVG z szablonem. Jest to plik tekstowy i możemy zmienić w praktyce wszystko co nam przyjdzie do głowy. Np. podmienić jakiś kolor:
+
+```
+{
+  "search": "#ffeebb",
+  "value": "#c0c0ff"
+}
+```
+
+Zobaczmy inny przykład. Definicja tyłu karty ma dokładnie taki sam format. Nie chcemy zapewne mieć pliku CSV, ponieważ tył zawsze będzie taki sam. Nie chcemy także tworzyć atlasu. Dlatego wartości CSV, columnCount i atlasPath ustawimy na null. Nie używamy także ```column``` w sekcji replace: jedynie ```value```:
+
+```
+    "back": {
+        "CSV": null,
+        "template": "templates\\customBack.svg",
+        "countColumn": null,
+        "outputDir": "generated\\attack",
+        "atlasPath": null,
+        "replace": [{
+                "search": "sodipodi:sides=\"5\"",
+                "value": "sodipodi:sides=\"3\""
+            }, {
+                "search": "%type%",
+                "value": "attack"
+            }, {
+                "search": "#ffeebb",
+                "value": "#c0c0ff"
+            }
+        ]
+    }
+```
+
+Przykład zawiera także bardziej ciekawą zmianę w szablonie: poza kolorem zmieniamy także gwiazdę 5 ramienną na 3 ramienną. Cały plik json wygląda tak:
+
+```
+{
+    "width": 408,
+    "front": {
+        "CSV": "attack.front.csv",
+        "template": "templates\\customTemplate.svg",
+        "countColumn": "count",
+        "outputDir": "generated\\attack\\front",
+        "atlasPath": "generated\\attack\\attack.atlas",
+        "replace": [{
+                "search": "#ffeebb",
+                "value": "#c0c0ff"
+            }, {
+                "search": "%type%",
+                "value": "attack"
+            }, {
+                "search": "%name%",
+                "column": "name"
+            }, {
+                "search": "%text%",
+                "column": "text"
+            }
+        ]
+    },
+    "back": {
+        "CSV": null,
+        "template": "templates\\customBack.svg",
+        "countColumn": null,
+        "outputDir": "generated\\attack",
+        "atlasPath": null,
+        "replace": [{
+                "search": "sodipodi:sides=\"5\"",
+                "value": "sodipodi:sides=\"3\""
+            }, {
+                "search": "%type%",
+                "value": "attack"
+            }, {
+                "search": "#ffeebb",
+                "value": "#c0c0ff"
+            }
+        ]
+    }
+}
+```
