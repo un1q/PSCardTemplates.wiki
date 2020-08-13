@@ -142,16 +142,26 @@ lista elementów replace daje różne możliwości:
 - value: stała wartość - niektóre rzeczy są wspólne dla całej definicji i zamiast robić kolumnę w CSV, która będzie miała zawsze taką samą wartość, lepiej użyć value
 - dictionary: słownik, który zostanie użyty (możliwość użycia słownika opisze poniżej)
 
+Oczywiście nie możemy użyć jednocześnie ```column``` i ```value```: albo bierzemy wartość z CSV, albo nie.
+
 Tutaj warto dodać, że ```search``` może być tablicą, jeżeli chcemy zmienić wiele wartości w pliku svg na raz na podstawie jednej wartości w CSV (wtedy dictionary także powinien być tablicą), ale do tego także wrócimy.
 
-Wróćmy do naszego przykładu. W pliku CSV znajdują się 3 kolumny: count, name i text. A w pliku SVG znajduje się tekst %name% i %text%. W definicji mamy więc takie dwa elementy replace:
-```{
+Wróćmy do naszego przykładu. W pliku CSV znajdują się 3 kolumny: count, name i text. A w szablonie SVG znajduje się tekst %name% i %text%. Wygląda on tak:
+
+![](https://i.imgur.com/Bd1X6N7.png)
+
+W definicji mamy więc takie dwa elementy replace:
+
+```
+{
   "search": "%name%",
   "column": "name"
 }, {
   "search": "%text%",
   "column": "text"
-}```
+}
+```
+
 Oznacza to: zamień w SVG wszystkie wystąpienia %name% na zawartość kolumny _name_ w CSV, oraz wszystkie wystąpienia %text% na zawartość kolumny _text_ w nazwie.
 W SVG mamy także tekst %type%, który chcemy zawsze zamienić na _attack_. Ponieważ wartość zawsze taka sama, nie potrzebujemy kolumny w CSV. Zamiast ```column``` użyjemy zatem ```value```:
 
@@ -170,6 +180,12 @@ Nie jesteśmy ograniczeni do zmiany tekstu w pliku SVG z szablonem. Jest to plik
   "value": "#c0c0ff"
 }
 ```
+
+Przykładowy efekt będzie następujący:
+
+![](https://i.imgur.com/Gz4xVqL.png)
+
+A cały atlas będzie wyglądał np tak: [https://i.imgur.com/5FrTbej.png](https://i.imgur.com/5FrTbej.png)
 
 Zobaczmy inny przykład. Definicja tyłu karty ma dokładnie taki sam format. Nie chcemy zapewne mieć pliku CSV, ponieważ tył zawsze będzie taki sam. Nie chcemy także tworzyć atlasu. Dlatego wartości CSV, columnCount i atlasPath ustawimy na null. Nie używamy także ```column``` w sekcji replace: jedynie ```value```:
 
@@ -194,7 +210,15 @@ Zobaczmy inny przykład. Definicja tyłu karty ma dokładnie taki sam format. Ni
     }
 ```
 
-Przykład zawiera także bardziej ciekawą zmianę w szablonie: poza kolorem zmieniamy także gwiazdę 5 ramienną na 3 ramienną. Cały plik json wygląda tak:
+Przykład zawiera także bardziej ciekawą zmianę w szablonie: poza kolorem zmieniamy także gwiazdę 5 ramienną na 3 ramienną.
+W efekcie z takiego szablonu:
+![](https://i.imgur.com/RSpuhMa.png)
+
+uzyskamy takie tło karty:
+
+![](https://i.imgur.com/ssBqoDD.png)
+
+Złączmy to teraz w calość. Cały plik json wygląda tak:
 
 ```
 {
@@ -240,3 +264,11 @@ Przykład zawiera także bardziej ciekawą zmianę w szablonie: poza kolorem zmi
     }
 }
 ```
+
+# TODO
+- opisać słowniki
+- opisać użycie list w elemencie search 
+- opisać w jaki sposób zaimportować atlasy do Tabletop Simulator
+- opisać jak robić tokeny, a nie karty
+- poprawić przykłady: dodać przykładowe użycie słownika
+- w samym kodzie przyśpieszyć eksport Inkscape (teraz odpalany jest osobny proces dla każdego pliku z osobna, a można to zrobić osobno) ... albo zrobić z tego gotowy produkt z GUI i uniezależnić to od Inkscape
